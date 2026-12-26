@@ -7,7 +7,13 @@
  * and per CLAUDE.md, ask Seth before altering a weekly-template evidence default.
  */
 
-import type { GoalMode, MovementPattern, Region, Rpe, SessionType } from './types.js';
+import type {
+  GoalMode,
+  MovementPattern,
+  Region,
+  Rpe,
+  SessionType,
+} from "./types.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Weekly dose targets — RESEARCH §6.1
@@ -41,9 +47,30 @@ export const WEEKLY = {
 
 /** The Norwegian 4×4, plus the two accepted substitutions. RESEARCH §6.1 */
 export const VO2_PROTOCOLS = [
-  { id: '4x4', label: '4 × 4 min', work_min: 4, rest_min: 3, rounds: 4, intensity: [0.85, 0.95] as [number, number] },
-  { id: '8x2', label: '8 × 2 min', work_min: 2, rest_min: 2, rounds: 8, intensity: [0.88, 0.95] as [number, number] },
-  { id: '30_30', label: '30/30s', work_min: 0.5, rest_min: 0.5, rounds: 20, intensity: [0.9, 1.0] as [number, number] },
+  {
+    id: "4x4",
+    label: "4 × 4 min",
+    work_min: 4,
+    rest_min: 3,
+    rounds: 4,
+    intensity: [0.85, 0.95] as [number, number],
+  },
+  {
+    id: "8x2",
+    label: "8 × 2 min",
+    work_min: 2,
+    rest_min: 2,
+    rounds: 8,
+    intensity: [0.88, 0.95] as [number, number],
+  },
+  {
+    id: "30_30",
+    label: "30/30s",
+    work_min: 0.5,
+    rest_min: 0.5,
+    rounds: 20,
+    intensity: [0.9, 1.0] as [number, number],
+  },
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -51,7 +78,10 @@ export const VO2_PROTOCOLS = [
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Fractions of HRmax. Zone 2 is the conversational 60–70% band. */
-export const HR_ZONE_BOUNDS: Record<'z1' | 'z2' | 'z3' | 'z4' | 'z5', [number, number]> = {
+export const HR_ZONE_BOUNDS: Record<
+  "z1" | "z2" | "z3" | "z4" | "z5",
+  [number, number]
+> = {
   z1: [0.5, 0.6],
   z2: [0.6, 0.7],
   z3: [0.7, 0.8],
@@ -68,9 +98,19 @@ export const HR_MAX_FORMULA = (ageYears: number): number => 220 - ageYears;
 
 export const READINESS_BANDS = {
   /** ≥85 → push: +1 set on primaries or +2.5% load. */
-  push: { min: 85, load_multiplier: 1.025, set_delta: 1, rpe_cap: undefined as Rpe | undefined },
+  push: {
+    min: 85,
+    load_multiplier: 1.025,
+    set_delta: 1,
+    rpe_cap: undefined as Rpe | undefined,
+  },
   /** 70–84 → as planned. */
-  as_planned: { min: 70, load_multiplier: 1.0, set_delta: 0, rpe_cap: undefined as Rpe | undefined },
+  as_planned: {
+    min: 70,
+    load_multiplier: 1.0,
+    set_delta: 0,
+    rpe_cap: undefined as Rpe | undefined,
+  },
   /** 55–69 → −10% load, RPE capped at 7. */
   reduced: { min: 55, load_multiplier: 0.9, set_delta: 0, rpe_cap: 7 as Rpe },
   /** <55, or HRV ≥10% below the 28-day baseline → recovery day. */
@@ -85,7 +125,11 @@ export const HRV_RECOVERY_TRIGGER_PCT = -10;
  * 1(bad)–5(good); stress is inverted because 5 means maxed out.
  * Produces a 0–100 score on the same scale as Oura readiness.
  */
-export const SLIDER_WEIGHTS = { soreness: 0.4, energy: 0.4, stress: 0.2 } as const;
+export const SLIDER_WEIGHTS = {
+  soreness: 0.4,
+  energy: 0.4,
+  stress: 0.2,
+} as const;
 
 /** With neither Oura nor sliders, assume a normal day rather than a heroic one. */
 export const DEFAULT_READINESS_SCORE = 75;
@@ -161,29 +205,33 @@ export interface ExclusionMatcher {
 
 export const PAIRING_EXCLUSIONS: PairingExclusion[] = [
   {
-    id: 'spinal_load_plus_max_sprint',
-    reason: 'Heavy spinal loading and max-effort sprinting in one session stacks axial fatigue on a hamstring-vulnerable state.',
-    a: { regions: ['spine', 'low_back'], min_intensity: 0.8 },
-    b: { patterns: ['sprint'] },
+    id: "spinal_load_plus_max_sprint",
+    reason:
+      "Heavy spinal loading and max-effort sprinting in one session stacks axial fatigue on a hamstring-vulnerable state.",
+    a: { regions: ["spine", "low_back"], min_intensity: 0.8 },
+    b: { patterns: ["sprint"] },
   },
   {
-    id: 'nordics_plus_depth_jumps',
-    reason: 'Nordics and depth jumps are both severely eccentric; together they overshoot what the posterior chain can repair.',
-    a: { slug_contains: ['nordic'] },
-    b: { slug_contains: ['depth-jump', 'depth_jump'] },
+    id: "nordics_plus_depth_jumps",
+    reason:
+      "Nordics and depth jumps are both severely eccentric; together they overshoot what the posterior chain can repair.",
+    a: { slug_contains: ["nordic"] },
+    b: { slug_contains: ["depth-jump", "depth_jump"] },
   },
   {
-    id: 'double_max_grip_before_pull',
-    reason: 'Two max-effort grip movements back to back leave nothing for the pull that follows.',
-    a: { patterns: ['carry'], min_intensity: 0.8 },
-    b: { patterns: ['vertical_pull', 'horizontal_pull'], min_intensity: 0.8 },
+    id: "double_max_grip_before_pull",
+    reason:
+      "Two max-effort grip movements back to back leave nothing for the pull that follows.",
+    a: { patterns: ["carry"], min_intensity: 0.8 },
+    b: { patterns: ["vertical_pull", "horizontal_pull"], min_intensity: 0.8 },
   },
   {
-    id: 'overhead_after_high_volume_pressing',
-    reason: 'Overhead pressing straight after high-volume dips or push-ups is how a flagged shoulder becomes an injured one.',
-    a: { patterns: ['horizontal_push'] },
-    b: { patterns: ['vertical_push'] },
-    only_if_region_flagged: 'shoulders',
+    id: "overhead_after_high_volume_pressing",
+    reason:
+      "Overhead pressing straight after high-volume dips or push-ups is how a flagged shoulder becomes an injured one.",
+    a: { patterns: ["horizontal_push"] },
+    b: { patterns: ["vertical_push"] },
+    only_if_region_flagged: "shoulders",
   },
 ];
 
@@ -246,54 +294,101 @@ export interface GoalBand {
 
 export const GOAL_BANDS: Record<GoalMode, GoalBand> = {
   maintain: {
-    sets: [2, 2], reps: [6, 10], rpe: [7, 7], rest_s: 90, core_blocks_per_week: 0,
-    emphasis: { strength: 1, zone2: 1, mobility: 1, kot: 1 },
-    note: 'Hold the line with the least time that still works.',
+    sets: [2, 2],
+    reps: [6, 10],
+    rpe: [7, 7],
+    rest_s: 90,
+    core_blocks_per_week: 0,
+    emphasis: { strength: 1, zone2: 1, mobility: 1, kot: 1, sprint: 0.6 },
+    note: "Hold the line with the least time that still works.",
   },
   tone: {
-    sets: [3, 3], reps: [10, 15], rpe: [8, 8], rest_s: 60, core_blocks_per_week: 1,
-    emphasis: { strength: 1.2, zone2: 1, mobility: 1, kot: 1 },
-    note: 'Hypertrophy-lean: more reps, shorter rest.',
+    sets: [3, 3],
+    reps: [10, 15],
+    rpe: [8, 8],
+    rest_s: 60,
+    core_blocks_per_week: 1,
+    emphasis: { strength: 1.2, zone2: 1, mobility: 1, kot: 1, sprint: 0.6 },
+    note: "Hypertrophy-lean: more reps, shorter rest.",
   },
   bulk: {
-    sets: [3, 4], reps: [6, 12], rpe: [8, 9], rest_s: 120, core_blocks_per_week: 0,
-    emphasis: { strength: 1.5, zone2: 0.8, mobility: 0.8, kot: 1 },
-    note: 'Hypertrophy-strength: more sets, longer rest.',
+    sets: [3, 4],
+    reps: [6, 12],
+    rpe: [8, 9],
+    rest_s: 120,
+    core_blocks_per_week: 0,
+    emphasis: { strength: 1.5, zone2: 0.8, mobility: 0.8, kot: 1, sprint: 0.5 },
+    note: "Hypertrophy-strength: more sets, longer rest.",
   },
   six_pack: {
-    sets: [3, 3], reps: [10, 15], rpe: [8, 8], rest_s: 60, core_blocks_per_week: 3,
-    emphasis: { strength: 1.1, zone2: 1.2, mobility: 1, kot: 1 },
-    note: 'Visible abs are body-fat driven — the core blocks build them, the Zone 2 reveals them.',
+    sets: [3, 3],
+    reps: [10, 15],
+    rpe: [8, 8],
+    rest_s: 60,
+    core_blocks_per_week: 3,
+    emphasis: { strength: 1.1, zone2: 1.2, mobility: 1, kot: 1, sprint: 0.9 },
+    note: "Visible abs are body-fat driven — the core blocks build them, the Zone 2 reveals them.",
   },
   strength: {
-    sets: [3, 5], reps: [3, 5], rpe: [8, 9], rest_s: 180, core_blocks_per_week: 1,
-    emphasis: { strength: 1.6, power: 1.2, zone2: 0.7, kot: 1 },
-    note: 'Heavy and low-rep, with the rest to support it.',
+    sets: [3, 5],
+    reps: [3, 5],
+    rpe: [8, 9],
+    rest_s: 180,
+    core_blocks_per_week: 1,
+    emphasis: { strength: 1.6, power: 1.2, zone2: 0.7, kot: 1, sprint: 1.1 },
+    note: "Heavy and low-rep, with the rest to support it.",
   },
   power: {
-    sets: [3, 5], reps: [1, 5], rpe: [7, 8], rest_s: 180, core_blocks_per_week: 1,
-    emphasis: { power: 1.8, strength: 1.2, zone2: 0.7, kot: 1 },
-    note: 'Speed over grind: every rep fast, always fresh.',
+    sets: [3, 5],
+    reps: [1, 5],
+    rpe: [7, 8],
+    rest_s: 180,
+    core_blocks_per_week: 1,
+    emphasis: { power: 1.8, strength: 1.2, zone2: 0.7, kot: 1, sprint: 1.6 },
+    note: "Speed over grind: every rep fast, always fresh.",
   },
   endurance: {
-    sets: [2, 3], reps: [12, 20], rpe: [7, 8], rest_s: 45, core_blocks_per_week: 1,
-    emphasis: { zone2: 1.6, vo2: 1.3, strength: 0.7, kot: 1 },
-    note: 'Aerobic base first; strength maintains rather than builds.',
+    sets: [2, 3],
+    reps: [12, 20],
+    rpe: [7, 8],
+    rest_s: 45,
+    core_blocks_per_week: 1,
+    emphasis: { zone2: 1.6, vo2: 1.3, strength: 0.7, kot: 1, sprint: 0.9 },
+    note: "Aerobic base first; strength maintains rather than builds.",
   },
   rehab: {
-    sets: [2, 3], reps: [8, 15], rpe: [5, 7], rest_s: 90, core_blocks_per_week: 2,
-    emphasis: { kot: 1.8, mobility: 1.6, zone2: 1, strength: 0.6, power: 0 },
-    note: 'Tissue tolerance before load. Nothing above RPE 7.',
+    sets: [2, 3],
+    reps: [8, 15],
+    rpe: [5, 7],
+    rest_s: 90,
+    core_blocks_per_week: 2,
+    emphasis: {
+      kot: 1.8,
+      mobility: 1.6,
+      zone2: 1,
+      strength: 0.6,
+      power: 0,
+      sprint: 0,
+    },
+    note: "Tissue tolerance before load. Nothing above RPE 7.",
   },
   vo2_focus: {
-    sets: [2, 3], reps: [8, 12], rpe: [7, 8], rest_s: 90, core_blocks_per_week: 0,
-    emphasis: { vo2: 2, zone2: 1.4, strength: 0.8, kot: 1 },
-    note: 'Two hard aerobic sessions a week; strength holds steady.',
+    sets: [2, 3],
+    reps: [8, 12],
+    rpe: [7, 8],
+    rest_s: 90,
+    core_blocks_per_week: 0,
+    emphasis: { vo2: 2, zone2: 1.4, strength: 0.8, kot: 1, sprint: 1.2 },
+    note: "Two hard aerobic sessions a week; strength holds steady.",
   },
   fat_loss: {
-    sets: [3, 3], reps: [10, 15], rpe: [8, 8], rest_s: 60, core_blocks_per_week: 2,
-    emphasis: { zone2: 1.4, strength: 1.2, vo2: 1.1, kot: 1 },
-    note: 'Keep the muscle, raise the daily output.',
+    sets: [3, 3],
+    reps: [10, 15],
+    rpe: [8, 8],
+    rest_s: 60,
+    core_blocks_per_week: 2,
+    emphasis: { zone2: 1.4, strength: 1.2, vo2: 1.1, kot: 1, sprint: 1.1 },
+    note: "Keep the muscle, raise the daily output.",
   },
 };
 
@@ -340,7 +435,11 @@ export const INJURY = {
 } as const;
 
 /** The rehab floor for the low back. Near-daily. RESEARCH §6.3 */
-export const MCGILL_BIG_3 = ['mcgill-curl-up', 'side-plank', 'bird-dog'] as const;
+export const MCGILL_BIG_3 = [
+  "mcgill-curl-up",
+  "side-plank",
+  "bird-dog",
+] as const;
 
 /** ~50% reduction in hamstring injury across sports (van Dyk 2019). 1–2×/week. */
 export const NORDIC_WEEKLY = [1, 2] as [number, number];
@@ -437,19 +536,19 @@ export const VERTICAL = {
   depth_jump_strength_gate_bw: 1.5,
   /** Plyo progression, in order. Each unlocks the next. */
   progression: [
-    'landing-mechanics',
-    'pogo-hops',
-    'ankle-hops',
-    'box-jump-step-down',
-    'hurdle-hop',
-    'bound',
-    'depth-jump',
+    "landing-mechanics",
+    "pogo-hops",
+    "ankle-hops",
+    "box-jump-step-down",
+    "hurdle-hop",
+    "bound",
+    "depth-jump",
   ] as const,
 } as const;
 
 /** Region groupings used when the engine needs to pick a complementary day. */
-export const REGION_GROUPS: Record<'lower' | 'upper' | 'trunk', Region[]> = {
-  lower: ['knees_quads', 'posterior_chain', 'calves_achilles', 'hips_glutes'],
-  upper: ['shoulders', 'chest', 'upper_back', 'elbows_forearms', 'neck'],
-  trunk: ['low_back', 'spine', 'core'],
+export const REGION_GROUPS: Record<"lower" | "upper" | "trunk", Region[]> = {
+  lower: ["knees_quads", "posterior_chain", "calves_achilles", "hips_glutes"],
+  upper: ["shoulders", "chest", "upper_back", "elbows_forearms", "neck"],
+  trunk: ["low_back", "spine", "core"],
 };

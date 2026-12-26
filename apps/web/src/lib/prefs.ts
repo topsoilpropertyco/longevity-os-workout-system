@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
-import type { SelfReport, Slider1to5 } from './engine-bridge';
+import { SESSION_TYPES, type SelfReport, type SessionType, type Slider1to5 } from './engine-bridge';
 import { HOME_LOCATION } from './fixtures/demo';
 
 /**
@@ -15,6 +15,7 @@ export const PREF_COOKIE = {
   self: 'lo_self',
   theme: 'lo_theme',
   onboarded: 'lo_onboarded',
+  forcedType: 'lo_type',
 } as const;
 
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -24,6 +25,12 @@ export type DayPrefs = {
   locationId: string;
   selfReport?: SelfReport;
   onboarded: boolean;
+  /**
+   * Set when Seth picks a different bucket from today's list. Stamped with the
+   * date so it lapses by itself at midnight -- yesterday's "actually, yoga"
+   * must not silently steer today.
+   */
+  forcedType?: SessionType;
 };
 
 function clampSlider(n: number): Slider1to5 {
@@ -35,6 +42,15 @@ export async function readPrefs(today: string): Promise<DayPrefs> {
   const budget = Number(store.get(PREF_COOKIE.budget)?.value ?? '45');
   const locationId = store.get(PREF_COOKIE.location)?.value ?? HOME_LOCATION.id;
   const onboarded = store.get(PREF_COOKIE.onboarded)?.value === '1';
+
+  let forcedType: SessionType | undefined;
+  const forcedRaw = store.get(PREF_COOKIE.forcedType)?.value;
+  if (forcedRaw) {
+    const [date, type] = forcedRaw.split('|');
+    if (date === today && type && (SESSION_TYPES as readonly string[]).includes(type)) {
+      forcedType = type as SessionType;
+    }
+  }
 
   let selfReport: SelfReport | undefined;
   const raw = store.get(PREF_COOKIE.self)?.value;
@@ -58,6 +74,7 @@ export async function readPrefs(today: string): Promise<DayPrefs> {
     budgetMin: Number.isFinite(budget) && budget > 0 ? budget : 45,
     locationId,
     onboarded,
+    ...(forcedType ? { forcedType } : {}),
     ...(selfReport ? { selfReport } : {}),
   };
 }

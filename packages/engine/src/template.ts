@@ -25,6 +25,7 @@ import { GOAL_BANDS, REGION_GROUPS } from './constants.js';
 import { countThisWeek, deficits } from './weekly.js';
 import { daysBetween, rankBy, withinDays } from './util.js';
 import { daysSinceHardCardio } from './cardio.js';
+import { sessionTypeBlocked } from './demands.js';
 
 /** What the active phase's calendar says about today. */
 export interface ProgramDayClaim {
@@ -77,8 +78,8 @@ export function chooseSessionType(args: {
   deload: boolean;
 }): TemplateDecision {
   const {
-    today, readiness, dose, ledger, history, cardioHistory, goal, budgetMin, hasProgram, programToday,
-    forcedType, deload,
+    today, readiness, dose, ledger, history, cardioHistory, injuries, goal, budgetMin, hasProgram,
+    programToday, forcedType, deload,
   } = args;
 
   const considered: TemplateDecision['considered'] = [];
@@ -100,8 +101,10 @@ export function chooseSessionType(args: {
   if (forcedType) {
     return {
       type: forcedType,
-      rationale: 'You moved this one to today.',
-      considered: [{ type: forcedType, score: 1, note: 'Requested from the week carousel.' }],
+      // A forced type now arrives from two places -- the week carousel and
+      // today's own list of buckets -- so the wording can no longer name one.
+      rationale: 'You picked this one.',
+      considered: [{ type: forcedType, score: 1, note: 'You chose this instead of the recommendation.' }],
       targetRegions: targetRegionsFor(forcedType, fresh),
     };
   }
@@ -112,7 +115,20 @@ export function chooseSessionType(args: {
   const daysSinceHardRun = daysSinceHardCardio(cardioHistory, today);
   const lastPlyo = daysSinceType(history, today, 'power');
 
+  /**
+   * Score a type, unless a standing restriction rules the whole type out.
+   *
+   * This gate is here rather than in the caller because every scoring site
+   * would otherwise have to remember it, and the one that forgets is the bug.
+   * A blocked type still enters `considered` at zero with its reason, so the
+   * day's list can show it greyed and say what would unblock it.
+   */
   const score = (type: SessionType, base: number, note: string): void => {
+    const restricted = sessionTypeBlocked(type, injuries);
+    if (restricted.blocked) {
+      considered.push({ type, score: 0, note: restricted.reason! });
+      return;
+    }
     considered.push({ type, score: base * (emphasis[type] ?? 1), note });
   };
 
@@ -175,6 +191,37 @@ export function chooseSessionType(args: {
       score('vo2', 0.85 * (0.5 + def.vo2 / 2), 'The single highest-leverage session for lifespan.');
     } else if (!canGoHard) {
       considered.push({ type: 'vo2', score: 0, note: 'Hard cardio yesterday — no two in a row.' });
+    }
+  }
+
+  // ── Sprints ────────────────────────────────────────────────────────────────
+  //
+  // These had no scoring branch at all: `sprint` appeared only in the reduced-
+  // readiness penalty, so the engine could lower its score and never raise it,
+  // and a sprint day could not be recommended however long it had been. Seth
+  // runs them, so they need a way to win.
+  //
+  // Treated like power work, because that is what they are: maximal output,
+  // high ground impact, and worthless when tired. The injury gate in `score`
+  // holds them back while the sesamoid is live.
+  if (!deload && readiness.band !== 'reduced' && budgetMin >= 20) {
+    const sprintsThisWeek = countThisWeek(history, today, 'sprint');
+    const spacedFromHardCardio = daysSinceHardRun === null || daysSinceHardRun >= 2;
+    const legsFresh = (['knees_quads', 'calves_achilles', 'posterior_chain'] as const).every((r) =>
+      fresh.includes(r),
+    );
+    if (sprintsThisWeek < 1 && spacedFromHardCardio && legsFresh) {
+      // 0.55 deliberately sits below strength's ceiling of 0.70. At 0.70 they
+      // tied on a cold start and sprints took it on the alphabetical
+      // tiebreak, which would have made the very first session of a new block
+      // a sprint day. Lifting is the backbone 3-4x a week; sprints are a once-
+      // a-week quality. This still wins once the strength deficit is paid off,
+      // which is exactly when it should.
+      score('sprint', 0.55, 'Top-end speed, and the one quality that goes first with age.');
+    } else if (!spacedFromHardCardio) {
+      considered.push({ type: 'sprint', score: 0, note: 'Hard cardio yesterday — sprints need a day between.' });
+    } else if (!legsFresh) {
+      considered.push({ type: 'sprint', score: 0, note: 'Legs are still carrying the last session.' });
     }
   }
 
