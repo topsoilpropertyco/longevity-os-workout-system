@@ -34,6 +34,7 @@ import {
   download,
   exists,
   readJson,
+  readText,
   writeJson,
   writeText,
 } from './lib/paths';
@@ -51,6 +52,25 @@ const MOVEKIT_CATALOGUE_URL =
 const RAW_CATALOGUE = path.join(PATHS.rawDir, 'movekit-catalogue.json');
 const CROSSWALK = path.join(PATHS.dataDir, 'movekit-crosswalk.json');
 const REPORT = path.join(PATHS.reportsDir, 'movekit-coverage.md');
+const PREVIEWS = path.join(PATHS.dataDir, 'movekit-previews.json');
+/**
+ * Generated TS, not JSON, because Vercel's Root Directory is `apps/web`:
+ * anything outside it does not exist at build time. Same reason the demo
+ * fixtures are TypeScript.
+ */
+const PREVIEWS_TS = path.join(
+  PATHS.root,
+  'apps',
+  'web',
+  'src',
+  'lib',
+  'fixtures',
+  'movekit-media.ts',
+);
+
+/** Preview clips are watermarked and, per MoveKit's licence, evaluation-only. */
+const PREVIEW_ATTRIBUTION = '\u00a9 MoveKit (preview)';
+const PREVIEW_BASE = 'https://previews.movekit.com/exercises';
 
 const ATTRIBUTION = 'Exercise metadata: MoveKit — https://movekit.com (CC BY 4.0)';
 
@@ -168,24 +188,87 @@ const KOT_TO_MOVEKIT: Record<string, string | null> = {
 };
 
 /**
- * The movements the app currently paints a poster frame for, because the free
- * Gym Visual set has no honest clip of them. This is the list Seth actually
- * sees as grey boxes, so it is the one that answers "would paying fix it".
+ * Every movement the demo session can show, against MoveKit.
+ *
+ * The app already has free Gym Visual GIFs for most of these. MoveKit is
+ * preferred anyway where the match is honest, for one reason: eight cards in
+ * one session rendered in eight house styles looks like a scrapbook, and eight
+ * rendered in one looks like an app. Where MoveKit's nearest clip would be a
+ * WORSE approximation than the Gym Visual GIF already in place (a plain
+ * two-dumbbell RDL, a McGill curl-up that is not a crunch), this says `null`
+ * and the GIF stays.
+ *
+ * `null` therefore means one of two things, both deliberate: nothing in the
+ * 711 shows this movement, or what it has is worse than what we have.
  */
-const APP_BLANKS: Record<string, string | null> = {
+const DEMO_TO_MOVEKIT: Record<string, string | null> = {
+  // Blanks: no honest Gym Visual clip exists, so these were poster frames.
   tibialis_raise: 'tibialis-raise',
-  // No reverse Nordic in the 711. MoveKit's "Eccentric Nordic (Assisted)" is the
-  // FORWARD one -- primary muscle Hamstrings -- which is already the Nordic curl
-  // card, not this one. The nearest relative is the Sissy Squat (Quadriceps,
-  // Complete Pack), and that is a standing movement, not a kneeling lean-back.
-  // Close is not the same, so this stays on the poster frame.
-  reverse_nordic: null,
   bird_dog: 'bird-dog',
   pogo_hops: 'pogo-hops',
   ninety_ninety_hip: '90-90-hip-switches',
+  // Still blank. MoveKit has no reverse Nordic (its "Eccentric Nordic" is the
+  // forward one), no Patrick step and no backward walking.
+  reverse_nordic: null,
   patrick_step: null,
   backward_walk: null,
+
+  // Upgrades: Gym Visual had only an approximation of these.
+  atg_split_squat: 'front-foot-elevated-split-squat',
+  assisted_pull_up: 'band-assisted-pull-up',
+  nordic_curl: 'nordic-hamstring-curl',
+  poliquin_step_up: 'step-up',
+
+  // Straight swaps, for one consistent look across the session.
+  back_extension: 'back-extension',
+  box_jump: 'box-jump',
+  broad_jump: 'broad-jump',
+  bulgarian_split_squat: 'bulgarian-split-squat',
+  calf_raise: 'standing-calf-raise-machine',
+  chest_press_machine: 'machine-chest-press',
+  db_bench_press: 'dumbbell-bench-press',
+  db_incline_press: 'dumbbell-incline-bench-press',
+  db_row: 'dumbbell-single-arm-row',
+  db_shoulder_press: 'dumbbell-seated-overhead-press',
+  db_thruster: 'dumbbell-thruster',
+  farmer_carry: 'dumbbell-farmer-carry',
+  goblet_squat: 'dumbbell-goblet-squat',
+  hanging_knee_raise: 'hanging-knee-raises',
+  lat_pulldown: 'lat-pulldown',
+  leg_curl_machine: 'seated-leg-curl',
+  leg_press: 'machine-leg-press',
+  pull_up: 'pull-ups',
+  push_up: 'push-up',
+  seated_cable_row: 'machine-seated-cable-row',
+  side_plank: 'elbow-side-plank',
+  smith_squat: 'smith-machine-squat',
+  vo2_bike_4x4: 'assault-bike',
+  zone2_treadmill: 'incline-treadmill-walk',
+
+  // Kept on Gym Visual: MoveKit's nearest is a different movement.
+  // - couch_stretch: its hip-flexor clips are a kneeling rock, not a couch stretch.
+  // - db_rdl: every dumbbell RDL in the 711 is a variant (deficit, kickstand,
+  //   single-leg, speed); there is no plain two-leg one.
+  // - mcgill_curl_up: a crunch is not a curl-up. The neutral spine is the point.
+  couch_stretch: null,
+  db_rdl: null,
+  mcgill_curl_up: null,
 };
+
+/**
+ * Of the demo movements, the ones the free Gym Visual set cannot show at all.
+ * These are the grey boxes Seth actually sees, so they are what the report
+ * leads with.
+ */
+const APP_BLANK_SLUGS = [
+  'tibialis_raise',
+  'reverse_nordic',
+  'bird_dog',
+  'pogo_hops',
+  'ninety_ninety_hip',
+  'patrick_step',
+  'backward_walk',
+] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Matching
@@ -247,10 +330,26 @@ async function main(): Promise<void> {
 
   /** Both tables are written local-slug → MoveKit-slug; invert them. */
   const manualByMoveKit = new Map<string, string>();
-  for (const table of [KOT_TO_MOVEKIT, APP_BLANKS]) {
+  for (const table of [KOT_TO_MOVEKIT, DEMO_TO_MOVEKIT]) {
     for (const [localSlug, mkSlug] of Object.entries(table)) {
       if (mkSlug) manualByMoveKit.set(mkSlug, localSlug);
     }
+  }
+
+  /**
+   * Our own display name per slug, for the side-by-side audit in the report.
+   * Demo-fixture names live in TypeScript, so they are read with a regex
+   * rather than imported: this script must not pull the web app's module graph
+   * (and its '@/...' aliases) into a plain tsx run.
+   */
+  const localNames = new Map<string, string>();
+  for (const ex of local) {
+    const slug = ex.slug ?? ex.id;
+    if (slug && ex.name) localNames.set(slug, ex.name);
+  }
+  const fixtures = readText(PATHS.demoFixtures);
+  for (const m of fixtures.matchAll(/slug: '([a-z0-9_]+)',[\s\S]{0,200}?name: '([^']+)'/g)) {
+    if (!localNames.has(m[1]!)) localNames.set(m[1]!, m[2]!);
   }
 
   const localKeys = [...byKey.keys()];
@@ -334,7 +433,11 @@ async function main(): Promise<void> {
     rows,
   });
 
-  writeText(REPORT, buildReport(rows, catalogue));
+  writeText(REPORT, buildReport(rows, catalogue, localNames));
+
+  const previews = buildPreviews(rows, catalogue);
+  writeJson(PREVIEWS, previews.json);
+  writeText(PREVIEWS_TS, previews.ts);
   process.stdout.write(
     `  movekit ${catalogue.count} · matched ${rows.filter((r) => r.match).length} · ` +
       `unmatched ${rows.filter((r) => !r.match).length}\n`,
@@ -346,6 +449,93 @@ async function main(): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 // Report
 // ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The watermarked preview library, keyed by the slug WE use, so the app can
+ * look an exercise up by its own id.
+ *
+ * These are the free previews from `previews.movekit.com`: no account, no key,
+ * a MoveKit watermark burned into every frame. MoveKit licenses them for
+ * "local development, staging and evaluation only" -- Seth is evaluating
+ * whether to buy the clean clips, in an app only he uses. The clean files are
+ * a separate, paid thing and nothing here fetches one.
+ *
+ * Clip and poster URLs are derived from the slug rather than stored: the
+ * catalogue gives the same two paths for all 711, and storing 1,422 URLs that
+ * are all `${PREVIEW_BASE}/${slug}/...` is 60 KB of nothing.
+ */
+function buildPreviews(rows: CrosswalkRow[], catalogue: MoveKitCatalogue): {
+  json: unknown;
+  ts: string;
+} {
+  const bySlug = new Map(catalogue.exercises.map((e) => [e.slug, e]));
+
+  /** local slug -> MoveKit slug. Hand-checked tables beat the fuzzy matcher. */
+  const byLocal = new Map<string, string>();
+  for (const r of rows) {
+    if (r.local_slug && r.match === 'fuzzy') byLocal.set(r.local_slug, r.movekit_slug);
+  }
+  for (const r of rows) {
+    if (r.local_slug && r.match === 'exact') byLocal.set(r.local_slug, r.movekit_slug);
+  }
+  for (const table of [KOT_TO_MOVEKIT, DEMO_TO_MOVEKIT]) {
+    for (const [localSlug, mkSlug] of Object.entries(table)) {
+      if (mkSlug && bySlug.has(mkSlug)) byLocal.set(localSlug, mkSlug);
+    }
+  }
+
+  const pairs = [...byLocal.entries()].sort(([a], [b]) => a.localeCompare(b));
+
+  const json = {
+    _notice:
+      'Watermarked MoveKit PREVIEW clips, keyed by our own exercise slug. Free, ' +
+      'keyless, and licensed by MoveKit for local development, staging and ' +
+      'evaluation only -- not the paid clean clips. Regenerate with ' +
+      '`npx tsx scripts/ingest-movekit.ts`.',
+    attribution: PREVIEW_ATTRIBUTION,
+    clip_url: `${PREVIEW_BASE}/{slug}/video.mp4`,
+    thumb_url: `${PREVIEW_BASE}/{slug}/poster-thumb.webp`,
+    count: pairs.length,
+    by_local_slug: Object.fromEntries(pairs),
+  };
+
+  const lines: string[] = [];
+  lines.push('/**');
+  lines.push(' * GENERATED by `scripts/ingest-movekit.ts` -- do not edit by hand.');
+  lines.push(' *');
+  lines.push(' * MoveKit preview clips for the exercises we carry, keyed by our slug.');
+  lines.push(' * Watermarked, free and keyless. MoveKit licenses these previews for local');
+  lines.push(' * development, staging and evaluation; the clean clips are a separate paid');
+  lines.push(' * product and nothing in this repo downloads one.');
+  lines.push(' *');
+  lines.push(` * ${pairs.length} of ${catalogue.count} MoveKit animations map onto an exercise we have.`);
+  lines.push(' */');
+  lines.push("import type { ExerciseMedia } from '@/lib/engine-bridge';");
+  lines.push('');
+  lines.push(`const BASE = '${PREVIEW_BASE}';`);
+  lines.push(`export const MOVEKIT_ATTRIBUTION = '${PREVIEW_ATTRIBUTION}';`);
+  lines.push('');
+  lines.push('/** Our exercise slug -> the MoveKit slug whose clip shows that movement. */');
+  lines.push('export const MOVEKIT_SLUGS: Record<string, string> = {');
+  for (const [localSlug, mkSlug] of pairs) {
+    lines.push(`  ${JSON.stringify(localSlug)}: ${JSON.stringify(mkSlug)},`);
+  }
+  lines.push('};');
+  lines.push('');
+  lines.push('/** The media block for one of our slugs, or undefined if MoveKit has no clip. */');
+  lines.push('export function movekitMedia(slug: string): ExerciseMedia | undefined {');
+  lines.push('  const mk = MOVEKIT_SLUGS[slug];');
+  lines.push('  if (!mk) return undefined;');
+  lines.push('  return {');
+  lines.push('    clip_url: `${BASE}/${mk}/video.mp4`,');
+  lines.push('    thumb_url: `${BASE}/${mk}/poster-thumb.webp`,');
+  lines.push('    attribution: MOVEKIT_ATTRIBUTION,');
+  lines.push('  };');
+  lines.push('}');
+  lines.push('');
+
+  return { json, ts: lines.join('\n') };
+}
 
 interface Resolved {
   localSlug: string;
@@ -369,10 +559,17 @@ function label(slug: string): string {
   return displayName(slug.replace(/[-_]/g, ' '));
 }
 
-function buildReport(rows: CrosswalkRow[], catalogue: MoveKitCatalogue): string {
+function buildReport(
+  rows: CrosswalkRow[],
+  catalogue: MoveKitCatalogue,
+  localNames: Map<string, string>,
+): string {
   const bySlug = new Map(catalogue.exercises.map((e) => [e.slug, e]));
   const kot = resolveTable(KOT_TO_MOVEKIT, bySlug);
-  const blanks = resolveTable(APP_BLANKS, bySlug);
+  const blanks = resolveTable(
+    Object.fromEntries(APP_BLANK_SLUGS.map((k) => [k, DEMO_TO_MOVEKIT[k] ?? null])),
+    bySlug,
+  );
 
   const lines: string[] = [];
   lines.push('# MoveKit coverage');
@@ -420,6 +617,32 @@ function buildReport(rows: CrosswalkRow[], catalogue: MoveKitCatalogue): string 
   }
 
   // ── The whole program ──────────────────────────────────────────────────────
+  // ── The check that catches a plausible-but-wrong pairing ─────────────────
+  lines.push('## Every demo card, side by side');
+  lines.push('');
+  lines.push(
+    'What the card is called next to what the clip shows. A wrong pairing here ' +
+      'reads as perfectly reasonable in a slug table and is obvious in this ' +
+      'column -- "Single-Arm Dumbbell Row" against "Dumbbell Row Bilateral" is ' +
+      'how three of these were caught. Read it after every regeneration.',
+  );
+  lines.push('');
+  lines.push('| Our card | MoveKit clip |');
+  lines.push('| --- | --- |');
+  for (const [slug, mkSlug] of Object.entries(DEMO_TO_MOVEKIT).sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const ours = localNames.get(slug) ?? slug;
+    const blank = (APP_BLANK_SLUGS as readonly string[]).includes(slug);
+    const theirs = mkSlug
+      ? (bySlug.get(mkSlug)?.name ?? `MISSING (${mkSlug})`)
+      : blank
+        ? '— (nothing shows it; stays a poster frame)'
+        : '— (keeps its Gym Visual GIF)';
+    lines.push(`| ${ours} | ${theirs} |`);
+  }
+  lines.push('');
+
   lines.push('## The Knees Over Toes program');
   lines.push('');
   lines.push(`${kot.length} distinct movements across all three phases.`);
@@ -477,7 +700,7 @@ function assertTablesStillHold(movekit: MoveKitExercise[]): void {
 
   for (const [table, name] of [
     [KOT_TO_MOVEKIT, 'KOT_TO_MOVEKIT'],
-    [APP_BLANKS, 'APP_BLANKS'],
+    [DEMO_TO_MOVEKIT, 'DEMO_TO_MOVEKIT'],
   ] as const) {
     for (const [localSlug, mkSlug] of Object.entries(table)) {
       if (mkSlug && !slugs.has(mkSlug)) {

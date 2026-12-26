@@ -54,6 +54,8 @@ export const PATHS = {
   kotProgram: path.join(ROOT, 'programs', 'kot', 'program.json'),
   kotRawDir: path.join(ROOT, 'docs', 'programs', 'kot', 'raw'),
   importsRawDir: path.join(ROOT, 'docs', 'imports', 'raw'),
+  /** The web app's demo library. TypeScript, so scripts read it as text. */
+  demoFixtures: path.join(ROOT, 'apps', 'web', 'src', 'lib', 'fixtures', 'library.ts'),
 } as const;
 
 /** Remote sources, re-downloaded by ingest-exercises.ts when the raw file is absent. */
@@ -104,6 +106,10 @@ export function writeText(file: string, text: string): void {
 
 export function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+}
+
+export function readText(file: string): string {
+  return fs.readFileSync(file, 'utf8');
 }
 
 export function exists(file: string): boolean {

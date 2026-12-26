@@ -17,6 +17,7 @@ produce. Nothing here is hand-edited except where this file says so.
 | `reports/media-coverage.md` | **generated** — coverage %, fuzzy matches to review, KOT gaps | yes | `scripts/ingest-exercises.ts` |
 | `reports/kot-reconciliation.md` | **generated** — diff between Seth's spreadsheets and the public scaffold | yes | `scripts/ingest-kot.ts` |
 | `movekit-crosswalk.json` | **generated** — every MoveKit animation mapped onto our slugs, with the pack tier that carries it. No media URLs. | yes | `scripts/ingest-movekit.ts` |
+| `movekit-previews.json` | **generated** — watermarked MoveKit preview clips keyed by our slug | yes | `scripts/ingest-movekit.ts` |
 | `reports/import-review.json` | **generated** — normalized sets + unmatched names for the import review screen | yes | `scripts/import-csv.ts` |
 | `reports/movekit-coverage.md` | **generated** — what a MoveKit pack would and would not buy, priced | yes | `scripts/ingest-movekit.ts` |
 
@@ -120,6 +121,32 @@ have **not** bought. The split matters:
   licensed for *local development, staging and evaluation only*; they may not be
   shipped, and no MoveKit media URL belongs in `data/` or in any fixture.
 
-`ingest-movekit.ts` downloads no media and writes no media URL. If a pack is ever
-bought, the crosswalk says which file illustrates which exercise; until then it
-says exactly what the money would and would not buy.
+`ingest-movekit.ts` downloads no media file. If a pack is ever bought, the
+crosswalk says which file illustrates which exercise; until then it says exactly
+what the money would and would not buy.
+
+### The previews the app currently shows
+
+The app plays the **free watermarked previews** from `previews.movekit.com` —
+keyless, public, and the same files MoveKit links from its own CC BY 4.0
+dataset. Their licence covers "local development, staging and evaluation only",
+which is what this is: Seth's own single-user app, deciding whether the clean
+clips are worth buying. Nothing is redistributed and no raw file is served from
+our own storage.
+
+Two generated files carry them:
+
+- `data/movekit-previews.json` — the full map, our slug to MoveKit slug.
+- `apps/web/src/lib/fixtures/movekit-media.ts` — the same map as TypeScript,
+  because Vercel's Root Directory is `apps/web` and nothing outside it exists at
+  build time. `movekitMedia(slug)` returns the `ExerciseMedia` block.
+
+Clip and poster URLs are derived from the slug (`{BASE}/{slug}/video.mp4` and
+`/poster-thumb.webp`), not stored twice.
+
+**If a pack is bought**, point `BASE` at wherever the clean files are hosted and
+every card switches over; nothing else changes.
+
+Read `reports/movekit-coverage.md` after every regeneration. Its *Every demo
+card, side by side* table is the one that catches a pairing that looks right in
+a slug table and is wrong on screen.
