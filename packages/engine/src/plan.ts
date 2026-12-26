@@ -420,6 +420,9 @@ function planDay(args: DayPlanArgs): { session: PrescribedSession; ledger: Ledge
   const session: PrescribedSession = {
     date,
     type: decision.type,
+    alternatives: decision.considered
+      .filter((c) => c.type !== decision.type)
+      .map((c) => ({ type: c.type, score: c.score, note: c.note, available: c.score > 0 })),
     title: titleFor(decision.type, input),
     location_id: input.location.id,
     why: sessionWhy({

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ProvenanceBanner from '@/components/ProvenanceBanner';
 import SessionCard from '@/components/SessionCard';
 import TodayControls from '@/components/TodayControls';
+import TodayOptions from '@/components/TodayOptions';
 import { TodayCardSkeleton } from '@/components/Skeleton';
 import { getPlanBundle } from '@/lib/plan';
 import { longDate, minutes } from '@/lib/format';
@@ -30,6 +31,12 @@ async function Today() {
           </Link>
         </div>
       </div>
+
+      <TodayOptions
+        alternatives={session.alternatives}
+        current={session.type}
+        forced={Boolean(input.forced_session_type)}
+      />
 
       <TodayControls
         budget={input.budget_min}

@@ -32,10 +32,12 @@ describe('overrides', () => {
     expect(d.considered).toHaveLength(1);
   });
 
-  it('honours a day pulled forward from the carousel', () => {
+  it('honours a type Seth picked himself', () => {
+    // Forced types arrive from the week carousel AND from today's bucket list,
+    // so the rationale no longer names a single source.
     const d = choose({ forcedType: 'vo2' });
     expect(d.type).toBe('vo2');
-    expect(d.rationale).toMatch(/moved this one to today/);
+    expect(d.rationale).toMatch(/you picked this/i);
   });
 
   it('lets recovery outrank even a forced type', () => {

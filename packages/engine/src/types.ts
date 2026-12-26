@@ -777,6 +777,16 @@ export interface SessionBlock {
   note?: string;
 }
 
+export interface SessionAlternative {
+  type: SessionType;
+  /** 0 means ruled out; `note` then says what rules it out. */
+  score: number;
+  /** One line: why it ranks here, or why it is unavailable. */
+  note: string;
+  /** False when a hard constraint rules it out, not merely a low score. */
+  available: boolean;
+}
+
 export interface PrescribedSession {
   date: IsoDate;
   type: SessionType;
@@ -789,6 +799,17 @@ export interface PrescribedSession {
   readiness: ReadinessAssessment;
   /** Everything the engine chose not to do, and why. Powers the audit view. */
   notes: string[];
+  /**
+   * The other things Seth could do today, best first, each with the reason it
+   * placed where it did. The engine has always computed this ranking; it was
+   * thrown away at the end, so the app could tell him what to do but never
+   * what else was on the table.
+   *
+   * Ruled-out options are included at score 0 with their reason, so the list
+   * can show them greyed. "No sprinting until you clear the sesamoid" is more
+   * use to him than an option that silently never appears.
+   */
+  alternatives: SessionAlternative[];
   /** True when an autoregulated deload is in force. */
   deload: boolean;
 }

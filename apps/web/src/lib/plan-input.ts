@@ -63,6 +63,7 @@ export async function loadPlanInput(
     budget_min: prefs.budgetMin,
     location: pickLocation(DEMO_LOCATIONS, prefs.locationId),
     ...(prefs.selfReport ? { self_report: prefs.selfReport } : {}),
+    ...(prefs.forcedType ? { forced_session_type: prefs.forcedType } : {}),
     ...overrides,
   });
 

@@ -54,6 +54,21 @@ export async function setBudget(minutes: number): Promise<ActionResult> {
 }
 
 /** Where he is training. Sticky = last used (PRD §8.1). */
+/**
+ * Swap today for a different bucket from the day's list.
+ *
+ * Stamped with the date so it lapses on its own at midnight: a Tuesday
+ * decision to do yoga instead must not quietly still be in force on Wednesday.
+ * Passing undefined hands the choice back to the engine.
+ */
+export async function setSessionType(type?: string): Promise<ActionResult> {
+  const today = new Date().toISOString().slice(0, 10);
+  await setCookie(PREF_COOKIE.forcedType, type ? `${today}|${type}` : '');
+  revalidatePath('/');
+  revalidatePath('/week');
+  return { ok: true };
+}
+
 export async function setLocation(locationId: string): Promise<ActionResult> {
   await setCookie(PREF_COOKIE.location, locationId);
   const w = await writable();

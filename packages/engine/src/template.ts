@@ -101,8 +101,10 @@ export function chooseSessionType(args: {
   if (forcedType) {
     return {
       type: forcedType,
-      rationale: 'You moved this one to today.',
-      considered: [{ type: forcedType, score: 1, note: 'Requested from the week carousel.' }],
+      // A forced type now arrives from two places -- the week carousel and
+      // today's own list of buckets -- so the wording can no longer name one.
+      rationale: 'You picked this one.',
+      considered: [{ type: forcedType, score: 1, note: 'You chose this instead of the recommendation.' }],
       targetRegions: targetRegionsFor(forcedType, fresh),
     };
   }
