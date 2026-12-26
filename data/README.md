@@ -10,12 +10,15 @@ produce. Nothing here is hand-edited except where this file says so.
 | `raw/free-exercise-db.json` | downloaded corpus (876 exercises) | **no** — gitignored | `scripts/ingest-exercises.ts` (re-downloads when missing) |
 | `raw/gymvisual-exercises.json` | downloaded corpus (1,324 exercises + GIFs, 17 MB with all 10 languages) | **no** — gitignored | `scripts/ingest-exercises.ts` (re-downloads when missing) |
 | `raw/gymvisual-NOTICE.md` | the media licence | no | fetched alongside the corpus |
+| `raw/movekit-catalogue.json` | downloaded catalogue (711 MoveKit animations, metadata only) | **no** — gitignored | `scripts/ingest-movekit.ts` (re-downloads when missing) |
 | `exercises.json` | **generated** — the merged library (`Exercise[]`) | yes | `scripts/ingest-exercises.ts` |
 | `exercise-media.json` | **generated** — media URLs keyed by exercise id, plus the attribution notice | yes | `scripts/ingest-exercises.ts` |
 | `curated-exercises.json` | **hand-authored** — KOT, McGill Big 3, plyo ladder, DB conditioning, cardio pseudo-exercises | yes | `scripts/curated-exercises.ts` (the TS file is the source of truth) |
 | `reports/media-coverage.md` | **generated** — coverage %, fuzzy matches to review, KOT gaps | yes | `scripts/ingest-exercises.ts` |
 | `reports/kot-reconciliation.md` | **generated** — diff between Seth's spreadsheets and the public scaffold | yes | `scripts/ingest-kot.ts` |
+| `movekit-crosswalk.json` | **generated** — every MoveKit animation mapped onto our slugs, with the pack tier that carries it. No media URLs. | yes | `scripts/ingest-movekit.ts` |
 | `reports/import-review.json` | **generated** — normalized sets + unmatched names for the import review screen | yes | `scripts/import-csv.ts` |
+| `reports/movekit-coverage.md` | **generated** — what a MoveKit pack would and would not buy, priced | yes | `scripts/ingest-movekit.ts` |
 
 Related, outside this directory:
 
@@ -34,6 +37,7 @@ npx tsx scripts/ingest-exercises.ts   # raw corpora → exercises.json, exercise
 npx tsx scripts/curated-exercises.ts  # curated-exercises.ts → curated-exercises.json
 npx tsx scripts/ingest-kot.ts         # Seth's sheets vs programs/kot/program.json → kot-reconciliation.md
 npx tsx scripts/import-csv.ts         # docs/imports/raw/*.csv → reports/import-review.json
+npx tsx scripts/ingest-movekit.ts     # MoveKit catalogue → movekit-crosswalk.json, movekit-coverage.md
 npx tsx scripts/validate-data.ts      # validates all of the above against packages/engine/src/types.ts
 ```
 
@@ -101,3 +105,21 @@ body region is loaded, vetoes the pair.
   Knees Over Toes structure in `docs/RESEARCH_FOUNDATION.md` §7. Not affiliated
   with or licensed from ATG. It is a placeholder until Seth's own program data
   replaces it.
+
+## MoveKit
+
+`movekit-crosswalk.json` and `reports/movekit-coverage.md` describe a library we
+have **not** bought. The split matters:
+
+- **Catalogue metadata** — names, aliases, muscles, equipment, movement pattern,
+  difficulty, MET, pack membership. **CC BY 4.0**, free for commercial use with
+  attribution: *Exercise metadata: MoveKit — https://movekit.com (CC BY 4.0)*.
+  That is what is committed here.
+- **The animations** — licensed on purchase only ($199–$399 one-time,
+  movekit.com/pricing). The watermarked files on `previews.movekit.com` are
+  licensed for *local development, staging and evaluation only*; they may not be
+  shipped, and no MoveKit media URL belongs in `data/` or in any fixture.
+
+`ingest-movekit.ts` downloads no media and writes no media URL. If a pack is ever
+bought, the crosswalk says which file illustrates which exercise; until then it
+says exactly what the money would and would not buy.
