@@ -9,6 +9,7 @@
  */
 
 import { PAIRING_EXCLUSIONS, type ExclusionMatcher, type PairingExclusion } from './constants.js';
+import { blockedDemands, demandConflict } from './demands.js';
 import type { Exercise, Injury, Region, SessionBlock } from './types.js';
 
 export interface ExclusionContext {
@@ -106,6 +107,21 @@ export function injuryBlocks(
   injuries: Injury[],
   painBlockThreshold: number,
 ): { blocked: boolean; reason?: string } {
+  /**
+   * Standing restrictions first, and unconditionally. This runs before the
+   * aggravator strings and before the pain threshold because it is the only
+   * check that holds when pain is low -- which is the normal state of a
+   * managed injury, and exactly when the old code let a banned movement
+   * through.
+   */
+  const conflict = demandConflict(ex, blockedDemands(injuries));
+  if (conflict) {
+    return {
+      blocked: true,
+      reason: `${ex.name} asks for ${conflict.demand.replace(/_/g, ' ')}, which your ${conflict.restriction} rules out.`,
+    };
+  }
+
   for (const injury of injuries) {
     if (injury.resolved_on) continue;
 

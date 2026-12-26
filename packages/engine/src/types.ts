@@ -318,6 +318,13 @@ export interface Injury {
   current_pain: Pain0to10;
   /** Movements or patterns that provoke it. */
   aggravators: string[];
+  /**
+   * Key into `INJURY_RESTRICTIONS` (demands.ts). When set, this injury blocks
+   * a fixed list of mechanical demands PERMANENTLY, regardless of today's pain
+   * score, until Seth resolves it. A managed injury sits at low pain and still
+   * must be enforced, which is precisely what a pain threshold cannot do.
+   */
+  restriction_key?: string;
   notes?: string;
   /** Set when Seth resolves it. Injuries never disappear on their own. */
   resolved_on?: IsoDate;

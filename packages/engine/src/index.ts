@@ -8,6 +8,7 @@
  * @see docs/ENGINE.md for the narrative version.
  */
 
+export * from './demands.js';
 export * from './types.js';
 export * from './constants.js';
 export * from './util.js';
