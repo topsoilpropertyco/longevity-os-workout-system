@@ -303,3 +303,47 @@ export function demandConflict(
   }
   return null;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Session types
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * What a whole session type asks for, irreducibly.
+ *
+ * Exercise-level filtering cannot catch these. A sprint session is not a list
+ * of exercises to be filtered one by one -- it is running, and running is
+ * repetitive impact whatever is in it. Without this, a healing sesamoid
+ * fracture blocked every individual plyometric in the library and then the
+ * engine offered him a sprint day.
+ *
+ * Only types with an irreducible demand appear. `strength` is absent because
+ * the demand depends entirely on which lifts get chosen, and those are
+ * filtered individually.
+ */
+export const SESSION_TYPE_DEMANDS: Record<string, readonly Demand[]> = {
+  sprint: ['repetitive_impact', 'forefoot_load'],
+  power: ['jumping', 'forefoot_load'],
+};
+
+/**
+ * Is this whole session type off the table right now? Returns the reason when
+ * it is, so the day's list can show it greyed with an explanation rather than
+ * silently omitting it -- "no sprinting until you clear the sesamoid" is more
+ * useful than an option that quietly never appears.
+ */
+export function sessionTypeBlocked(
+  type: string,
+  injuries: readonly { restriction_key?: string; resolved_on?: string }[],
+): { blocked: boolean; reason?: string } {
+  const required = SESSION_TYPE_DEMANDS[type];
+  if (!required) return { blocked: false };
+
+  const blocked = blockedDemands(injuries);
+  for (const demand of required) {
+    if (!blocked.has(demand)) continue;
+    const owner = Object.values(INJURY_RESTRICTIONS).find((r) => r.blocks.includes(demand));
+    return { blocked: true, reason: `${owner?.label ?? 'An active restriction'} rules this out until you clear it.` };
+  }
+  return { blocked: false };
+}
