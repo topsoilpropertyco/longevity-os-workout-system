@@ -15,6 +15,7 @@ import type {
   Region,
   RegionLoadMap,
 } from '../engine-bridge';
+import { movekitMedia } from './movekit-media';
 
 /**
  * Demo media. Maps each demo slug to a clip from the free exercise set so the
@@ -29,6 +30,21 @@ import type {
  * pogo hops, 90/90, bird dog). They render the poster frame instead of a clip
  * that shows the wrong movement.
  */
+/**
+ * Which clip a demo card shows, best first:
+ *
+ *   1. whatever the spec states outright,
+ *   2. MoveKit, where `scripts/ingest-movekit.ts` found an honest match,
+ *   3. the free Gym Visual GIF.
+ *
+ * MoveKit comes second rather than last because its clips are one consistent
+ * 3D style; a session where every card matches reads as one app. These are the
+ * free watermarked previews, which is why nothing here needs a key.
+ */
+function demoMedia(spec: { slug: string; media?: ExerciseMedia }): ExerciseMedia | undefined {
+  return spec.media ?? movekitMedia(spec.slug) ?? DEMO_MEDIA[spec.slug];
+}
+
 const DEMO_MEDIA: Record<string, ExerciseMedia> = {
   // ~ band assist; the gym machine assist looks the same from the side
   assisted_pull_up: {
@@ -225,7 +241,7 @@ function ex(spec: ExSpec): Exercise {
     ...(spec.cue ? { cue: spec.cue } : {}),
     ...(spec.preferred_alternatives ? { preferred_alternatives: spec.preferred_alternatives } : {}),
     ...(spec.rehab_for ? { rehab_for: spec.rehab_for } : {}),
-    ...((spec.media ?? DEMO_MEDIA[spec.slug]) ? { media: spec.media ?? DEMO_MEDIA[spec.slug] } : {}),
+    ...(demoMedia(spec) ? { media: demoMedia(spec) } : {}),
   };
 }
 

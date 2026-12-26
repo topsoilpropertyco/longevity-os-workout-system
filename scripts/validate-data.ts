@@ -50,6 +50,7 @@ const SOURCES = ['free-exercise-db', 'gym-visual', 'curated', 'kot'] as const;
 const ORDERINGS = ['ground_up', 'as_listed', 'engine_choice'] as const;
 
 const GYM_VISUAL_HOST = 'gymvisual';
+const MOVEKIT_HOST = 'movekit.com';
 
 interface Problem {
   file: string;
@@ -158,13 +159,33 @@ function validateExercise(file: string, ex: Exercise, index: number, opts: { cur
     const media = ex.media;
     const gif = media.gif_url ?? '';
     const thumb = media.thumb_url ?? '';
-    if ((gif || thumb) && !media.attribution) {
-      fail(file, where, 'media has a GIF/thumbnail but no attribution — the Gym Visual credit is mandatory', ex);
+    const clip = media.clip_url ?? '';
+    if ((gif || thumb || clip) && !media.attribution) {
+      fail(file, where, 'media has a clip, GIF or thumbnail but no attribution — the credit is mandatory', ex);
     }
-    if ((gif.includes(GYM_VISUAL_HOST) || thumb.includes(GYM_VISUAL_HOST) || gif || thumb) && media.attribution) {
-      if (!media.attribution.toLowerCase().includes('gym visual')) {
-        fail(file, where, `media.attribution must name Gym visual (got "${media.attribution}")`, ex);
+    if (media.attribution) {
+      /**
+       * The credit has to name whoever actually owns the file. Hard-coding
+       * "Gym visual" was right while they were the only source; now that a
+       * MoveKit preview can sit in the same field, a blanket Gym Visual credit
+       * would be crediting them for someone else's animation.
+       */
+      const urls = [gif, thumb, clip].filter(Boolean).join(' ');
+      const said = media.attribution.toLowerCase();
+      const owner = urls.includes(MOVEKIT_HOST)
+        ? { host: 'MoveKit', needle: 'movekit' }
+        : { host: 'Gym visual', needle: 'gym visual' };
+      if (!said.includes(owner.needle)) {
+        fail(
+          file,
+          where,
+          `media.attribution must name ${owner.host} (got "${media.attribution}")`,
+          ex,
+        );
       }
+    }
+    if (clip && !clip.startsWith('https://')) {
+      fail(file, where, `media.clip_url must be an https URL (got "${clip}")`, ex);
     }
     if (media.image_urls && !Array.isArray(media.image_urls)) {
       fail(file, where, 'media.image_urls must be an array', ex);

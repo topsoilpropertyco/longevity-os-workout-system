@@ -16,7 +16,29 @@ export default function ExerciseMedia({
   rounded?: string;
   thumb?: boolean;
 }) {
-  const src = thumb ? (exercise.media?.thumb_url ?? exercise.media?.gif_url) : exercise.media?.gif_url;
+  /**
+   * A clip wins over a GIF: it is the better-looking file and a fraction of
+   * the bytes. Thumbnails stay still images — a grid of autoplaying video is
+   * a battery fire, and the poster frame is what a thumbnail wants anyway.
+   */
+  const clip = thumb ? undefined : exercise.media?.clip_url;
+  /**
+   * MoveKit previews already carry a watermark burned into every frame, and
+   * MoveKit's licence asks for no credit line. Our badge on top of theirs
+   * overlapped their logo and credited a clip that was crediting itself. Gym
+   * Visual's credit is required by their licence and stays.
+   */
+  const isMoveKit = (clip ?? exercise.media?.thumb_url ?? '').includes('movekit.com');
+  /**
+   * Clips are 16:9. Forcing them into the 4:3 box left thick letterbox bands
+   * with the decorative poster stripes showing through, which read as a
+   * rendering fault rather than as a frame. The box takes the clip's shape
+   * instead, and a still keeps the caller's ratio.
+   */
+  const box = clip ? '16 / 9' : ratio;
+  const src = thumb
+    ? (exercise.media?.thumb_url ?? exercise.media?.gif_url)
+    : (exercise.media?.gif_url ?? exercise.media?.thumb_url);
   const initials = exercise.name
     .split(' ')
     .slice(0, 2)
@@ -26,9 +48,10 @@ export default function ExerciseMedia({
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ aspectRatio: ratio, borderRadius: rounded, background: 'var(--surface-2)' }}
+      style={{ aspectRatio: box, borderRadius: rounded, background: 'var(--surface-2)' }}
     >
       {/* Poster frame: painted instantly, identical size to the loop. */}
+      {!clip && (
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 120 90" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id={`p-${exercise.id}`} x1="0" y1="0" x2="1" y2="1">
@@ -51,15 +74,31 @@ export default function ExerciseMedia({
           {initials.toUpperCase()}
         </text>
       </svg>
+      )}
 
-      {src && (
-        <img
-          src={src}
-          alt={`${exercise.name} demonstration`}
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
+      {clip ? (
+        <video
+          key={clip}
+          src={clip}
+          poster={exercise.media?.thumb_url}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          aria-label={`${exercise.name} demonstration`}
+          className="absolute inset-0 h-full w-full object-contain"
         />
+      ) : (
+        src && (
+          <img
+            src={src}
+            alt={`${exercise.name} demonstration`}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )
       )}
 
       {/*
@@ -67,7 +106,7 @@ export default function ExerciseMedia({
         Gym Visual media behind it was still printing "(c) Gym visual" over the
         placeholder, crediting them for a drawing they did not make.
       */}
-      {!thumb && src && (
+      {!thumb && (clip || src) && !isMoveKit && (
         <span
           className="absolute bottom-1.5 right-2 rounded-full px-2 py-0.5 text-[0.5625rem] font-semibold"
           style={{ background: 'color-mix(in srgb, var(--bg) 70%, transparent)', color: 'var(--ink-3)' }}

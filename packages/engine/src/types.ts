@@ -257,9 +257,16 @@ export interface Exercise {
 
 export interface ExerciseMedia {
   gif_url?: string;
+  /**
+   * A silent looping MP4, shown in preference to `gif_url` when both exist.
+   * Separate from `gif_url` because the renderer needs <video>, not <img>, and
+   * because putting an MP4 behind a field called `gif_url` is how a codebase
+   * starts lying to itself.
+   */
+  clip_url?: string;
   thumb_url?: string;
   image_urls?: string[];
-  /** Required in-app wherever Gym Visual media is displayed. */
+  /** Required in-app wherever third-party media is displayed. */
   attribution?: string;
 }
 
