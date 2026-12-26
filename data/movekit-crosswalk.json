@@ -2,7 +2,7 @@
   "_notice": "Crosswalk between the MoveKit catalogue and this library. Regenerate with `npx tsx scripts/ingest-movekit.ts`. METADATA ONLY: MoveKit clips are licensed on purchase (movekit.com/pricing) and the previews.movekit.com files are watermarked and licensed for local development, staging and evaluation only. Nothing here ships media, and no media URL belongs in this file.",
   "attribution": "Exercise metadata: MoveKit — https://movekit.com (CC BY 4.0)",
   "license": "CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/",
-  "matched_count": 428,
+  "matched_count": 427,
   "movekit_count": 711,
   "rows": [
     {
@@ -4517,9 +4517,9 @@
     },
     {
       "cheapest_pack": "Home Pack",
-      "local_name": "reverse_nordic",
-      "local_slug": "reverse_nordic",
-      "match": "manual",
+      "local_name": null,
+      "local_slug": null,
+      "match": null,
       "movekit_id": "605",
       "movekit_name": "Eccentric Nordic (Assisted)",
       "movekit_slug": "eccentric-nordic-assisted",

@@ -174,7 +174,12 @@ const KOT_TO_MOVEKIT: Record<string, string | null> = {
  */
 const APP_BLANKS: Record<string, string | null> = {
   tibialis_raise: 'tibialis-raise',
-  reverse_nordic: 'eccentric-nordic-assisted',
+  // No reverse Nordic in the 711. MoveKit's "Eccentric Nordic (Assisted)" is the
+  // FORWARD one -- primary muscle Hamstrings -- which is already the Nordic curl
+  // card, not this one. The nearest relative is the Sissy Squat (Quadriceps,
+  // Complete Pack), and that is a standing movement, not a kneeling lean-back.
+  // Close is not the same, so this stays on the poster frame.
+  reverse_nordic: null,
   bird_dog: 'bird-dog',
   pogo_hops: 'pogo-hops',
   ninety_ninety_hip: '90-90-hip-switches',
