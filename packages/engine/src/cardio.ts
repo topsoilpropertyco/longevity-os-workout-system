@@ -5,7 +5,14 @@
  * and sprint dosing. RESEARCH §4, §6.1, §6.3.
  */
 
-import { HR_MAX_FORMULA, HR_ZONE_BOUNDS, RUNNING, VO2_PROTOCOLS, WEEKLY } from './constants.js';
+import {
+  AUTO_VO2_PROTOCOLS,
+  HR_MAX_FORMULA,
+  HR_ZONE_BOUNDS,
+  RUNNING,
+  VO2_PROTOCOLS,
+  WEEKLY,
+} from './constants.js';
 import type {
   Athlete,
   CardioLog,
@@ -13,7 +20,15 @@ import type {
   CardioPrescription,
   GymLocation,
   OuraDaily,
+  Vo2ProtocolId,
 } from './types.js';
+
+// Proves Vo2ProtocolId in types.ts and the VO2_PROTOCOLS table stay in step:
+// adding a protocol to one and not the other stops compiling.
+type Equals<X, Y> =
+  (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false;
+const _vo2IdsMatch: Equals<(typeof VO2_PROTOCOLS)[number]['id'], Vo2ProtocolId> = true;
+void _vo2IdsMatch;
 import { clamp, daysBetween, round, sum, withinDays } from './util.js';
 
 /**
@@ -190,7 +205,7 @@ export function prescribeVo2(args: {
   restingHr?: number;
   location: GymLocation;
   minutesAvailable: number;
-  protocolId?: '4x4' | '8x2' | '30_30';
+  protocolId?: Vo2ProtocolId;
   /** Heavy lower-body work inside 24 h. Steers the modality, per RESEARCH §6.2. */
   heavyLowerRecently?: boolean;
 }): CardioPrescription {
@@ -211,6 +226,9 @@ export function prescribeVo2(args: {
   const wanted =
     args.protocolId ?? (args.minutesAvailable >= 35 ? '4x4' : args.minutesAvailable >= 25 ? '8x2' : '30_30');
   const protocol = VO2_PROTOCOLS.find((p) => p.id === wanted) ?? VO2_PROTOCOLS[0];
+  // Only the three evidence-backed protocols carry the mortality claim in the
+  // `why` line below. Seth's 10/20 is a different stimulus and says so.
+  const isResearchDose = (AUTO_VO2_PROTOCOLS as readonly string[]).includes(protocol.id);
 
   const workBpm: [number, number] = [
     Math.round(args.hrMax * protocol.intensity[0]),
@@ -230,9 +248,12 @@ export function prescribeVo2(args: {
       rest_min: protocol.rest_min,
       rounds: protocol.rounds,
       work_bpm: workBpm,
+      protocol_id: protocol.id,
     },
     why:
-      `${protocol.label} at 85–95% max. VO2max carries the strongest dose-response with all-cause mortality of anything in this app — roughly 12–15% lower risk per MET gained. Recovery between rounds is active, not stopped. Zone 2 window for reference: ${zones.z2[0]}–${zones.z2[1]} bpm.` +
+      (isResearchDose
+        ? `${protocol.label} at ${Math.round(protocol.intensity[0] * 100)}–${Math.round(protocol.intensity[1] * 100)}% max. VO2max carries the strongest dose-response with all-cause mortality of anything in this app — roughly 12–15% lower risk per MET gained. Recovery between rounds is active, not stopped. Zone 2 window for reference: ${zones.z2[0]}–${zones.z2[1]} bpm.`
+        : `${protocol.label} — your own bike protocol, all-out. Four minutes of total work builds power and lactate tolerance, but it is not the VO2max dose the mortality data rests on; the 4×4 is. It still logs as hard cardio. Zone 2 window for reference: ${zones.z2[0]}–${zones.z2[1]} bpm.`) +
       (compromised
         ? ' Your legs took a hard session yesterday and there is no bike here, so keep the effort honest but the ground soft, and stop if anything sharpens.'
         : ''),

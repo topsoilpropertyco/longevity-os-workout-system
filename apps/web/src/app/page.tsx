@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ProvenanceBanner from '@/components/ProvenanceBanner';
 import SessionCard from '@/components/SessionCard';
 import TodayControls from '@/components/TodayControls';
+import ProtocolOptions from '@/components/ProtocolOptions';
 import TodayOptions from '@/components/TodayOptions';
 import { TodayCardSkeleton } from '@/components/Skeleton';
 import { getPlanBundle } from '@/lib/plan';
@@ -31,6 +32,11 @@ async function Today() {
           </Link>
         </div>
       </div>
+
+      <ProtocolOptions
+        options={session.protocol_options}
+        forced={Boolean(input.forced_vo2_protocol)}
+      />
 
       <TodayOptions
         alternatives={session.alternatives}

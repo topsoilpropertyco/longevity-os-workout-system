@@ -64,6 +64,7 @@ export async function loadPlanInput(
     location: pickLocation(DEMO_LOCATIONS, prefs.locationId),
     ...(prefs.selfReport ? { self_report: prefs.selfReport } : {}),
     ...(prefs.forcedType ? { forced_session_type: prefs.forcedType } : {}),
+    ...(prefs.vo2Protocol ? { forced_vo2_protocol: prefs.vo2Protocol } : {}),
     ...overrides,
   });
 

@@ -660,6 +660,8 @@ export interface PlanInput {
   seed?: number;
   /** Set when Seth pulled a future day forward from the week carousel. */
   forced_session_type?: SessionType;
+  /** A VO2 protocol Seth picked by hand, overriding the time-budget default. */
+  forced_vo2_protocol?: Vo2ProtocolId;
 }
 
 export type ReadinessBand = 'push' | 'as_planned' | 'reduced' | 'recovery';
@@ -757,7 +759,14 @@ export interface CardioPrescription {
   target_bpm: [number, number];
   target_zone: 'z1' | 'z2' | 'z3' | 'z4' | 'z5';
   /** Interval shape, when structure is not steady. */
-  intervals?: { work_min: number; rest_min: number; rounds: number; work_bpm: [number, number] };
+  intervals?: {
+    work_min: number;
+    rest_min: number;
+    rounds: number;
+    work_bpm: [number, number];
+    /** Which named protocol this is, when it came from VO2_PROTOCOLS. */
+    protocol_id?: Vo2ProtocolId;
+  };
   distance_mi?: number;
   why: string;
 }
@@ -787,6 +796,28 @@ export interface SessionAlternative {
   available: boolean;
 }
 
+/**
+ * The VO2 interval protocols. Declared here rather than derived from
+ * VO2_PROTOCOLS because constants.ts imports this file; cardio.ts asserts at
+ * compile time that the two stay in step.
+ */
+export const VO2_PROTOCOL_IDS = ['4x4', '8x2', '30_30', '10_20'] as const;
+
+export type Vo2ProtocolId = (typeof VO2_PROTOCOL_IDS)[number];
+
+export interface ProtocolOption {
+  id: Vo2ProtocolId;
+  label: string;
+  /** '4 x 4 min at 85-95% max, 3 min easy between' — enough to choose on. */
+  detail: string;
+  /** Rough wall-clock minutes for the intervals themselves. */
+  minutes: number;
+  /** True when RESEARCH §6.1 backs it; false for Seth's own protocols. */
+  evidence_backed: boolean;
+  /** True for the one today actually runs, forced or auto-selected. */
+  selected: boolean;
+}
+
 export interface PrescribedSession {
   date: IsoDate;
   type: SessionType;
@@ -810,6 +841,12 @@ export interface PrescribedSession {
    * use to him than an option that silently never appears.
    */
   alternatives: SessionAlternative[];
+  /**
+   * On a VO2 day, the interval protocols available, best first. Empty on every
+   * other kind of day. The same idea as `alternatives` one level down: the
+   * bucket is chosen, this is which shape of it.
+   */
+  protocol_options: ProtocolOption[];
   /** True when an autoregulated deload is in force. */
   deload: boolean;
 }

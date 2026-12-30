@@ -119,7 +119,13 @@ describe('the worked example in docs/ENGINE.md', () => {
 
   it('falls back to 8 × 2 min at 164–177 bpm, because 4 × 4 does not fit 30 minutes', () => {
     const cardio = result.today.blocks.find((b) => b.cardio)?.cardio;
-    expect(cardio?.intervals).toEqual({ work_min: 2, rest_min: 2, rounds: 8, work_bpm: [164, 177] });
+    expect(cardio?.intervals).toEqual({
+      work_min: 2,
+      rest_min: 2,
+      rounds: 8,
+      work_bpm: [164, 177],
+      protocol_id: '8x2',
+    });
     expect(cardio?.duration_min).toBe(30);
   });
 

@@ -10,7 +10,7 @@
  * back from storage as truth (invariant 4).
  */
 
-import { ASSEMBLY, WEEKLY } from './constants.js';
+import { ASSEMBLY, AUTO_VO2_PROTOCOLS, VO2_PROTOCOLS, WEEKLY } from './constants.js';
 import {
   assemble,
   cooldownBlock,
@@ -49,6 +49,7 @@ import type {
   ReadinessAssessment,
   DeloadState,
   Ledger,
+  ProtocolOption,
 } from './types.js';
 import { addDays, dayOfWeek, hashString, round, stableStringify, withinDays } from './util.js';
 import { ledgerNotes, phaseLabel, sessionWhy } from './why.js';
@@ -420,6 +421,7 @@ function planDay(args: DayPlanArgs): { session: PrescribedSession; ledger: Ledge
   const session: PrescribedSession = {
     date,
     type: decision.type,
+    protocol_options: vo2ProtocolOptions(decision.type, input, blocks),
     alternatives: decision.considered
       .filter((c) => c.type !== decision.type)
       .map((c) => ({ type: c.type, score: c.score, note: c.note, available: c.score > 0 })),
@@ -452,6 +454,41 @@ function planDay(args: DayPlanArgs): { session: PrescribedSession; ledger: Ledge
   return { session, ledger, deload };
 }
 
+/**
+ * The interval protocols Seth can choose from on a VO2 day.
+ *
+ * The 4x4 leads because RESEARCH 6.1 makes it the default dose; the shorter
+ * substitutions follow; his own 10/20 comes last and is marked as not
+ * evidence-backed rather than quietly ranked beside the others.
+ */
+function vo2ProtocolOptions(
+  type: SessionType,
+  input: PlanInput,
+  blocks: SessionBlock[],
+): ProtocolOption[] {
+  if (type !== 'vo2') return [];
+  // What today actually runs -- the forced pick, or whatever the time budget
+  // resolved to. Marking only the forced one would leave the list unmarked on
+  // every ordinary day, which reads as "nothing is chosen".
+  const running = blocks.find((b) => b.cardio?.intervals?.protocol_id)?.cardio?.intervals
+    ?.protocol_id;
+  return VO2_PROTOCOLS.map((p) => {
+    const backed = (AUTO_VO2_PROTOCOLS as readonly string[]).includes(p.id);
+    const work = p.work_min < 1 ? `${Math.round(p.work_min * 60)} s` : `${p.work_min} min`;
+    const rest = p.rest_min < 1 ? `${Math.round(p.rest_min * 60)} s` : `${p.rest_min} min`;
+    return {
+      id: p.id,
+      label: p.label,
+      detail:
+        `${p.rounds} x ${work} at ${Math.round(p.intensity[0] * 100)}-${Math.round(p.intensity[1] * 100)}% max, ${rest} easy between` +
+        (backed ? '' : ' - your own, not the research dose'),
+      minutes: round(p.rounds * (p.work_min + p.rest_min), 0),
+      evidence_backed: backed,
+      selected: p.id === (input.forced_vo2_protocol ?? running),
+    };
+  });
+}
+
 function buildCardioBlock(args: {
   type: SessionType;
   input: PlanInput;
@@ -475,6 +512,7 @@ function buildCardioBlock(args: {
         // What is actually left, not what was asked for at the top of the day.
         minutesAvailable: remainingMin,
         heavyLowerRecently,
+        ...(input.forced_vo2_protocol ? { protocolId: input.forced_vo2_protocol } : {}),
       });
       break;
     case 'zone2': {

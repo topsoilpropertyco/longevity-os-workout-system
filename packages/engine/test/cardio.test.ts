@@ -103,8 +103,58 @@ describe('prescriptions', () => {
 
   it('builds a Norwegian 4×4 when there is time for it', () => {
     const p = prescribeVo2({ hrMax: 186, location: PLANET_FITNESS, minutesAvailable: 45 });
-    expect(p.intervals).toEqual({ work_min: 4, rest_min: 3, rounds: 4, work_bpm: [158, 177] });
+    expect(p.intervals).toEqual({
+      work_min: 4,
+      rest_min: 3,
+      rounds: 4,
+      work_bpm: [158, 177],
+      protocol_id: '4x4',
+    });
     expect(p.target_zone).toBe('z4');
+  });
+
+  it('lets Seth pick the 4×4 even when the clock says otherwise', () => {
+    // The whole point of the override: the 4×4 is the single highest-leverage
+    // session in the app, and before this it was reachable only by happening to
+    // have 35 free minutes. The engine's own fallback is 30/30 at 20 minutes.
+    const auto = prescribeVo2({ hrMax: 186, location: PLANET_FITNESS, minutesAvailable: 20 });
+    expect(auto.intervals?.protocol_id).toBe('30_30');
+
+    const forced = prescribeVo2({
+      hrMax: 186,
+      location: PLANET_FITNESS,
+      minutesAvailable: 20,
+      protocolId: '4x4',
+    });
+    expect(forced.intervals).toEqual({
+      work_min: 4,
+      rest_min: 3,
+      rounds: 4,
+      work_bpm: [158, 177],
+      protocol_id: '4x4',
+    });
+  });
+
+  it('does not sell Seth’s own 10/20 as the research dose', () => {
+    // It is on the list because he does it, not because the literature says to.
+    // The 4×4 claims the mortality dose-response; the 10/20 must not.
+    const research = prescribeVo2({
+      hrMax: 186,
+      location: PLANET_FITNESS,
+      minutesAvailable: 40,
+      protocolId: '4x4',
+    });
+    const his = prescribeVo2({
+      hrMax: 186,
+      location: PLANET_FITNESS,
+      minutesAvailable: 40,
+      protocolId: '10_20',
+    });
+
+    expect(research.why).toMatch(/all-cause mortality/);
+    expect(his.why).not.toMatch(/all-cause mortality/);
+    expect(his.why).toMatch(/your own/i);
+    expect(his.intervals?.rounds).toBe(8);
   });
 
   it('falls back to a shorter protocol on a tight day', () => {
