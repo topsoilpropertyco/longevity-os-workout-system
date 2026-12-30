@@ -69,6 +69,18 @@ export async function setSessionType(type?: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+/**
+ * Pick which interval protocol a VO2 day runs. Date-stamped like the bucket
+ * choice, so one Tuesday's "give me the 4x4" does not pin every later session.
+ */
+export async function setVo2Protocol(id?: string): Promise<ActionResult> {
+  const today = new Date().toISOString().slice(0, 10);
+  await setCookie(PREF_COOKIE.vo2Protocol, id ? `${today}|${id}` : '');
+  revalidatePath('/');
+  revalidatePath('/week');
+  return { ok: true };
+}
+
 export async function setLocation(locationId: string): Promise<ActionResult> {
   await setCookie(PREF_COOKIE.location, locationId);
   const w = await writable();

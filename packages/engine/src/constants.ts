@@ -71,7 +71,27 @@ export const VO2_PROTOCOLS = [
     rounds: 20,
     intensity: [0.9, 1.0] as [number, number],
   },
+  {
+    // Seth's own bike protocol, which he described doing: 10 s all-out, 20 s
+    // easy, eight rounds. It is NOT in RESEARCH 6.1 and is deliberately never
+    // auto-selected -- four minutes of total work is a neuromuscular and
+    // anaerobic stimulus, not the VO2max dose the mortality data is built on.
+    // It is here because he does it, so the app should be able to name it and
+    // count it rather than pretend the session never happened.
+    id: "10_20",
+    label: "10/20s x 8",
+    work_min: 10 / 60,
+    rest_min: 20 / 60,
+    rounds: 8,
+    intensity: [0.92, 1.0] as [number, number],
+  },
 ] as const;
+
+/**
+ * The protocols the engine may choose on its own: the three in RESEARCH 6.1.
+ * Seth can still pick anything in VO2_PROTOCOLS by hand.
+ */
+export const AUTO_VO2_PROTOCOLS = ["4x4", "8x2", "30_30"] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Heart-rate zones — RESEARCH §4, §6.1

@@ -1,7 +1,14 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
-import { SESSION_TYPES, type SelfReport, type SessionType, type Slider1to5 } from './engine-bridge';
+import {
+  SESSION_TYPES,
+  VO2_PROTOCOL_IDS,
+  type SelfReport,
+  type SessionType,
+  type Slider1to5,
+  type Vo2ProtocolId,
+} from './engine-bridge';
 import { HOME_LOCATION } from './fixtures/demo';
 
 /**
@@ -16,6 +23,7 @@ export const PREF_COOKIE = {
   theme: 'lo_theme',
   onboarded: 'lo_onboarded',
   forcedType: 'lo_type',
+  vo2Protocol: 'lo_vo2',
 } as const;
 
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -31,6 +39,8 @@ export type DayPrefs = {
    * must not silently steer today.
    */
   forcedType?: SessionType;
+  /** A VO2 interval protocol he picked by hand. Also date-stamped. */
+  vo2Protocol?: Vo2ProtocolId;
 };
 
 function clampSlider(n: number): Slider1to5 {
@@ -42,6 +52,15 @@ export async function readPrefs(today: string): Promise<DayPrefs> {
   const budget = Number(store.get(PREF_COOKIE.budget)?.value ?? '45');
   const locationId = store.get(PREF_COOKIE.location)?.value ?? HOME_LOCATION.id;
   const onboarded = store.get(PREF_COOKIE.onboarded)?.value === '1';
+
+  let vo2Protocol: Vo2ProtocolId | undefined;
+  const vo2Raw = store.get(PREF_COOKIE.vo2Protocol)?.value;
+  if (vo2Raw) {
+    const [date, id] = vo2Raw.split('|');
+    if (date === today && id && (VO2_PROTOCOL_IDS as readonly string[]).includes(id)) {
+      vo2Protocol = id as Vo2ProtocolId;
+    }
+  }
 
   let forcedType: SessionType | undefined;
   const forcedRaw = store.get(PREF_COOKIE.forcedType)?.value;
@@ -75,6 +94,7 @@ export async function readPrefs(today: string): Promise<DayPrefs> {
     locationId,
     onboarded,
     ...(forcedType ? { forcedType } : {}),
+    ...(vo2Protocol ? { vo2Protocol } : {}),
     ...(selfReport ? { selfReport } : {}),
   };
 }
